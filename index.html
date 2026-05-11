@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RDF Safeguarding Live Tracker</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+
+<!-- ===== SIDEBAR ===== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-block">
+      <div class="logo-icon">RDF</div>
+      <div class="logo-text">
+        <span class="logo-title">Safeguarding</span>
+        <span class="logo-sub">Live Tracker · Barishal</span>
+      </div>
+    </div>
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">&#9776;</button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">&#9632;</span><span class="nav-label">Dashboard</span>
+    </a>
+    <a href="#" class="nav-item" data-page="incidents">
+      <span class="nav-icon">&#9888;</span><span class="nav-label">Incidents</span>
+    </a>
+    <a href="#" class="nav-item" data-page="map">
+      <span class="nav-icon">&#9678;</span><span class="nav-label">Live Map</span>
+    </a>
+    <a href="#" class="nav-item" data-page="beneficiaries">
+      <span class="nav-icon">&#9673;</span><span class="nav-label">Beneficiaries</span>
+    </a>
+    <a href="#" class="nav-item" data-page="report">
+      <span class="nav-icon">&#9998;</span><span class="nav-label">Report Incident</span>
+    </a>
+    <a href="#" class="nav-item" data-page="settings">
+      <span class="nav-icon">&#9881;</span><span class="nav-label">Settings</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="live-pulse"><span class="pulse-dot"></span> Live Monitoring Active</div>
+    <div class="project-tag">CBF/CCW/NGO/2023/009</div>
+  </div>
+</aside>
+
+<!-- ===== MAIN ===== -->
+<main class="main" id="main">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="mobile-toggle" id="mobileToggle">&#9776;</button>
+      <h1 class="page-title" id="pageTitle">Dashboard</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="live-clock" id="liveClock"></div>
+      <div class="alert-bell" id="alertBell" title="Alerts">
+        &#128276;
+        <span class="bell-badge" id="bellBadge">0</span>
+      </div>
+      <div class="user-chip">Admin &#9660;</div>
+    </div>
+  </header>
+
+  <!-- ALERT TICKER -->
+  <div class="alert-ticker" id="alertTicker" style="display:none;">
+    <span class="ticker-label">&#9888; ALERT</span>
+    <span class="ticker-text" id="tickerText"></span>
+    <button class="ticker-close" id="tickerClose">&#10005;</button>
+  </div>
+
+  <!-- PAGES CONTAINER -->
+  <div class="pages-container">
+
+    <!-- PAGE: DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card stat-total">
+          <div class="stat-icon">&#128101;</div>
+          <div class="stat-body">
+            <div class="stat-value" id="statTotal">3,150</div>
+            <div class="stat-label">Total Beneficiaries</div>
+          </div>
+        </div>
+        <div class="stat-card stat-women">
+          <div class="stat-icon">&#9792;</div>
+          <div class="stat-body">
+            <div class="stat-value" id="statWomen">2,016</div>
+            <div class="stat-label">Women & Girls (64%)</div>
+          </div>
+        </div>
+        <div class="stat-card stat-incidents">
+          <div class="stat-icon">&#9888;</div>
+          <div class="stat-body">
+            <div class="stat-value" id="statIncidents">0</div>
+            <div class="stat-label">Open Incidents</div>
+          </div>
+        </div>
+        <div class="stat-card stat-resolved">
+          <div class="stat-icon">&#10003;</div>
+          <div class="stat-body">
+            <div class="stat-value" id="statResolved">0</div>
+            <div class="stat-label">Resolved This Month</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Slum Activity -->
+        <div class="card card-slums">
+          <div class="card-header">
+            <h2>Slum Activity Overview</h2>
+            <span class="live-badge">&#9679; LIVE</span>
+          </div>
+          <div class="slum-list" id="slumList"></div>
+        </div>
+
+        <!-- Recent Incidents -->
+        <div class="card card-recent">
+          <div class="card-header">
+            <h2>Recent Incidents</h2>
+            <button class="btn-sm" onclick="navigateTo('incidents')">View All</button>
+          </div>
+          <div class="incident-feed" id="incidentFeed"></div>
+        </div>
+
+        <!-- Risk Gauge -->
+        <div class="card card-risk">
+          <div class="card-header"><h2>Overall Risk Level</h2></div>
+          <div class="risk-gauge-wrap">
+            <canvas id="riskGauge" width="240" height="140"></canvas>
+            <div class="risk-label-main" id="riskLabel">LOW</div>
+          </div>
+          <div class="risk-categories" id="riskCategories"></div>
+        </div>
+
+        <!-- Outcome Progress -->
+        <div class="card card-outcomes">
+          <div class="card-header"><h2>Project Outcomes Progress</h2></div>
+          <div class="outcomes-list" id="outcomesList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE: INCIDENTS -->
+    <section class="page" id="page-incidents">
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <select id="filterStatus" class="filter-select">
+            <option value="">All Status</option>
+            <option value="open">Open</option>
+            <option value="investigating">Investigating</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          <select id="filterSeverity" class="filter-select">
+            <option value="">All Severity</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select id="filterSlum" class="filter-select">
+            <option value="">All Slums</option>
+            <option value="Shishu Park Colony">Shishu Park Colony</option>
+            <option value="Kalapotti Colony">Kalapotti Colony</option>
+            <option value="Rasulpur Colony">Rasulpur Colony</option>
+            <option value="Stadium Colony">Stadium Colony</option>
+          </select>
+          <input type="text" id="searchIncident" class="filter-input" placeholder="&#128269; Search incidents..." />
+        </div>
+        <button class="btn-primary" onclick="navigateTo('report')">+ New Incident</button>
+      </div>
+      <div class="incidents-table-wrap">
+        <table class="incidents-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>Date</th><th>Category</th><th>Severity</th>
+              <th>Slum</th><th>Survivor</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="incidentsTableBody"></tbody>
+        </table>
+        <div class="no-data" id="noIncidentsMsg" style="display:none;">No incidents match the current filters.</div>
+      </div>
+    </section>
+
+    <!-- PAGE: MAP -->
+    <section class="page" id="page-map">
+      <div class="map-controls">
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>Critical</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f97316"></span>High</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#eab308"></span>Medium</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span>Low / Safe</span>
+        </div>
+        <div class="map-layers">
+          <label><input type="checkbox" id="layerIncidents" checked /> Incidents</label>
+          <label><input type="checkbox" id="layerSlums" checked /> Slum Zones</label>
+          <label><input type="checkbox" id="layerAssets" checked /> Field Assets</label>
+        </div>
+      </div>
+      <div id="mapContainer"></div>
+      <div class="map-sidebar" id="mapInfoPanel">
+        <h3>Select a marker for details</h3>
+        <p class="map-hint">Click any marker on the map to view incident or slum details here.</p>
+      </div>
+    </section>
+
+    <!-- PAGE: BENEFICIARIES -->
+    <section class="page" id="page-beneficiaries">
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <select id="filterBSlum" class="filter-select">
+            <option value="">All Slums</option>
+            <option value="Shishu Park Colony">Shishu Park Colony</option>
+            <option value="Kalapotti Colony">Kalapotti Colony</option>
+            <option value="Rasulpur Colony">Rasulpur Colony</option>
+            <option value="Stadium Colony">Stadium Colony</option>
+          </select>
+          <select id="filterBVulnerability" class="filter-select">
+            <option value="">All Vulnerability</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <input type="text" id="searchBeneficiary" class="filter-input" placeholder="&#128269; Search beneficiary..." />
+        </div>
+        <button class="btn-primary" onclick="openAddBeneficiaryModal()">+ Add Beneficiary</button>
+      </div>
+      <div class="beneficiaries-grid" id="beneficiariesGrid"></div>
+    </section>
+
+    <!-- PAGE: REPORT -->
+    <section class="page" id="page-report">
+      <div class="report-wrap">
+        <div class="report-intro">
+          <h2>Report a Safeguarding Incident</h2>
+          <p>All reports are confidential. Information is stored securely and accessible only to authorized personnel. Fields marked <span style="color:#ef4444">*</span> are required.</p>
+        </div>
+        <form class="report-form" id="reportForm" novalidate>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Incident Category <span class="req">*</span></label>
+              <div class="category-pills" id="categoryPills">
+                <button type="button" class="pill" data-val="GBV">Gender-Based Violence</button>
+                <button type="button" class="pill" data-val="Child Protection">Child Protection</button>
+                <button type="button" class="pill" data-val="Harassment">Harassment</button>
+                <button type="button" class="pill" data-val="WASH Risk">WASH Risk</button>
+                <button type="button" class="pill" data-val="Exploitation">Exploitation</button>
+                <button type="button" class="pill" data-val="Other">Other</button>
+              </div>
+              <input type="hidden" id="incidentCategory" required />
+            </div>
+            <div class="form-group">
+              <label>Date of Incident <span class="req">*</span></label>
+              <input type="date" id="incidentDate" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label>Time of Incident</label>
+              <input type="time" id="incidentTime" class="form-input" />
+            </div>
+            <div class="form-group">
+              <label>Location (Slum) <span class="req">*</span></label>
+              <select id="incidentSlum" class="form-input" required>
+                <option value="">Select slum...</option>
+                <option>Shishu Park Colony</option>
+                <option>Kalapotti Colony</option>
+                <option>Rasulpur Colony</option>
+                <option>Stadium Colony</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Severity <span class="req">*</span></label>
+              <select id="incidentSeverity" class="form-input" required>
+                <option value="">Select severity...</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Survivor / Victim ID (if known)</label>
+              <input type="text" id="survivorId" class="form-input" placeholder="e.g. BEN-0042" />
+            </div>
+            <div class="form-group">
+              <label>Reported By <span class="req">*</span></label>
+              <input type="text" id="reportedBy" class="form-input" placeholder="Field officer name" required />
+            </div>
+            <div class="form-group full">
+              <label>Description <span class="req">*</span></label>
+              <textarea id="incidentDescription" class="form-input form-textarea" rows="4" placeholder="Describe the incident in detail..." required></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Immediate Action Taken</label>
+              <textarea id="actionTaken" class="form-input form-textarea" rows="3" placeholder="What immediate steps were taken?"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Is Survivor Consented to Report?</label>
+              <div class="radio-group">
+                <label><input type="radio" name="consent" value="yes" /> Yes</label>
+                <label><input type="radio" name="consent" value="no" /> No</label>
+                <label><input type="radio" name="consent" value="anonymous" /> Anonymous</label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Requires Referral?</label>
+              <div class="radio-group">
+                <label><input type="radio" name="referral" value="yes" /> Yes</label>
+                <label><input type="radio" name="referral" value="no" /> No</label>
+              </div>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" onclick="resetForm()">Clear Form</button>
+            <button type="submit" class="btn-primary btn-submit">Submit Incident Report</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PAGE: SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="settings-grid">
+        <div class="card settings-card">
+          <h3>Notification Settings</h3>
+          <div class="setting-row">
+            <div><strong>Critical Incident Alert</strong><p>Get alerted for critical severity incidents</p></div>
+            <label class="toggle"><input type="checkbox" id="notifCritical" checked /><span class="toggle-slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div><strong>Daily Summary</strong><p>Receive daily digest at 6:00 PM</p></div>
+            <label class="toggle"><input type="checkbox" id="notifDaily" checked /><span class="toggle-slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div><strong>Live Map Updates</strong><p>Auto-refresh map markers every 30s</p></div>
+            <label class="toggle"><input type="checkbox" id="notifMap" checked /><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+        <div class="card settings-card">
+          <h3>Data Export</h3>
+          <p>Export all incident records and beneficiary data for reporting.</p>
+          <button class="btn-primary" onclick="exportData('csv')">&#8659; Export Incidents (CSV)</button>
+          <button class="btn-secondary" onclick="exportData('json')" style="margin-top:10px">&#8659; Export All Data (JSON)</button>
+        </div>
+        <div class="card settings-card">
+          <h3>Project Info</h3>
+          <div class="info-table">
+            <div class="info-row"><span>Project Ref</span><strong>CBF/CCW/NGO/2023/009</strong></div>
+            <div class="info-row"><span>Implementing Partner</span><strong>Resource Development Foundation (RDF)</strong></div>
+            <div class="info-row"><span>Duration</span><strong>Jan 2025 – Dec 2027</strong></div>
+            <div class="info-row"><span>Total Budget</span><strong>BDT 32,485,444</strong></div>
+            <div class="info-row"><span>Beneficiaries</span><strong>3,150 (direct)</strong></div>
+            <div class="info-row"><span>Women Share</span><strong>64%</strong></div>
+          </div>
+        </div>
+        <div class="card settings-card">
+          <h3>Safeguarding Policy Quick Links</h3>
+          <ul class="policy-links">
+            <li>&#128196; Safeguarding Policy Document</li>
+            <li>&#128196; GBV Response Protocol</li>
+            <li>&#128196; Child Protection Guidelines</li>
+            <li>&#128196; Referral Pathway Map</li>
+            <li>&#128196; Complaint Mechanism SOP</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /pages-container -->
+</main>
+
+<!-- INCIDENT DETAIL MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="incidentModal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Incident Detail</h2>
+      <button class="modal-close" id="modalClose">&#10005;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="modalCloseBtn">Close</button>
+      <button class="btn-primary" id="modalUpdateBtn">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/incidents.js"></script>
+<script src="js/beneficiaries.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
